@@ -36,14 +36,18 @@ interface AddIngredientDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onSave: (ingredient: Omit<Ingredient, 'id' | 'addedDate'>) => void
+  onDelete?: () => void
   editingIngredient?: Ingredient | null
+  initialName?: string
 }
 
 export function AddIngredientDialog({
   open,
   onOpenChange,
   onSave,
+  onDelete,
   editingIngredient,
+  initialName,
 }: AddIngredientDialogProps) {
   const [name, setName] = useState('')
   const [category, setCategory] = useState<Category>('vegetable')
@@ -62,8 +66,11 @@ export function AddIngredientDialog({
       setExpiryDate(new Date(editingIngredient.expiryDate))
     } else {
       resetForm()
+      if (initialName) {
+        setName(initialName)
+      }
     }
-  }, [editingIngredient, open])
+  }, [editingIngredient, open, initialName])
 
   useEffect(() => {
     if (!expiryDate && category) {
@@ -129,6 +136,9 @@ export function AddIngredientDialog({
           <DialogDescription>
             냉장고에 있는 재료를 등록해보세요
           </DialogDescription>
+          {editingIngredient && (
+            <p className="text-xs font-medium text-accent">수정 모드: 기존 재료를 편집 중입니다</p>
+          )}
         </DialogHeader>
 
         <div className="grid gap-4 py-4">
@@ -235,6 +245,18 @@ export function AddIngredientDialog({
         </div>
 
         <DialogFooter>
+          {editingIngredient && onDelete && (
+            <Button
+              variant="destructive"
+              className="sm:mr-auto"
+              onClick={() => {
+                onDelete()
+                onOpenChange(false)
+              }}
+            >
+              삭제
+            </Button>
+          )}
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             취소
           </Button>

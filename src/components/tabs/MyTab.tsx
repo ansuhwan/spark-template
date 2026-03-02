@@ -1,11 +1,14 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useKV } from "@github/spark/hooks"
 import { Card } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
+import { Switch } from "@/components/ui/switch"
 import { FilterSettings } from "@/components/FilterSettings"
 import { User, Crown, CaretRight, Bell, Shield, Question } from "@phosphor-icons/react"
+import type { CookedRecipeHistory, RecommendedRecipe } from "@/lib/recipeTypes"
 import type { FixedFilters } from "@/lib/filterTypes"
+import { applyThemeMode } from "@/lib/theme"
 
 const DEFAULT_FILTERS: FixedFilters = {
   allergies: [],
@@ -17,6 +20,29 @@ const DEFAULT_FILTERS: FixedFilters = {
 export function MyTab() {
   const [filterDialogOpen, setFilterDialogOpen] = useState(false)
   const [fixedFilters, setFixedFilters] = useKV<FixedFilters>("user-fixed-filters", DEFAULT_FILTERS)
+  const [savedRecipes] = useKV<RecommendedRecipe[]>("saved-recipes", [])
+  const [recipeHistory] = useKV<CookedRecipeHistory[]>("recipe-history", [])
+  const [notificationEnabled, setNotificationEnabled] = useKV<boolean>('notification-enabled', false)
+  const [darkMode, setDarkMode] = useKV<boolean>('dark-mode', false)
+  const [darkModeLocal, setDarkModeLocal] = useState(darkMode || false)
+
+  useEffect(() => {
+    setDarkModeLocal(darkMode || false)
+  }, [darkMode])
+
+  const handleDarkModeToggle = (checked: boolean) => {
+    setDarkModeLocal(checked)
+    applyThemeMode(checked)
+    window.dispatchEvent(new CustomEvent('theme-change', { detail: checked }))
+    setDarkMode(checked)
+  }
+
+  const handleNotificationToggle = async (checked: boolean) => {
+    if (checked && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      await Notification.requestPermission()
+    }
+    setNotificationEnabled(checked)
+  }
 
   return (
     <div className="pb-24 px-4 py-6">
@@ -84,13 +110,20 @@ export function MyTab() {
         <div>
           <h2 className="text-lg font-semibold mb-3">설정</h2>
           <Card className="divide-y">
-            <button className="w-full flex items-center justify-between p-4 hover:bg-secondary/50 transition-colors">
+            <div className="w-full flex items-center justify-between p-4">
+              <div className="flex items-center gap-3">
+                <Question size={20} className="text-muted-foreground" />
+                <span className="text-sm font-medium">다크모드</span>
+              </div>
+              <Switch checked={darkModeLocal} onCheckedChange={handleDarkModeToggle} />
+            </div>
+            <div className="w-full flex items-center justify-between p-4">
               <div className="flex items-center gap-3">
                 <Bell size={20} className="text-muted-foreground" />
                 <span className="text-sm font-medium">알림 설정</span>
               </div>
-              <CaretRight size={20} className="text-muted-foreground" />
-            </button>
+              <Switch checked={notificationEnabled || false} onCheckedChange={handleNotificationToggle} />
+            </div>
             <button className="w-full flex items-center justify-between p-4 hover:bg-secondary/50 transition-colors">
               <div className="flex items-center gap-3">
                 <Question size={20} className="text-muted-foreground" />
@@ -98,6 +131,44 @@ export function MyTab() {
               </div>
               <CaretRight size={20} className="text-muted-foreground" />
             </button>
+          </Card>
+        </div>
+
+        <div>
+          <h2 className="text-lg font-semibold mb-3">저장된 레시피</h2>
+          <Card className="p-4">
+            {(savedRecipes || []).length === 0 ? (
+              <p className="text-sm text-muted-foreground">아직 저장된 레시피가 없어요</p>
+            ) : (
+              <div className="space-y-2">
+                {(savedRecipes || []).slice(0, 5).map((recipe) => (
+                  <div key={recipe.title} className="flex items-center justify-between text-sm">
+                    <span className="font-medium text-foreground">{recipe.title}</span>
+                    <span className="text-muted-foreground">{recipe.cook_time}분</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
+
+        <div>
+          <h2 className="text-lg font-semibold mb-3">요리 히스토리</h2>
+          <Card className="p-4">
+            {(recipeHistory || []).length === 0 ? (
+              <p className="text-sm text-muted-foreground">아직 요리 기록이 없어요</p>
+            ) : (
+              <div className="space-y-2">
+                {(recipeHistory || []).slice(0, 5).map((item) => (
+                  <div key={`${item.title}-${item.cookedAt}`} className="text-sm">
+                    <p className="font-medium text-foreground">{item.title}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {new Date(item.cookedAt).toLocaleString('ko-KR')} · {item.usedIngredients.join(', ')}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </Card>
         </div>
 

@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { Ingredient, CATEGORY_ICONS, CATEGORY_LABELS } from "@/lib/types"
 import { motion, useMotionValue, useTransform, PanInfo } from "framer-motion"
 import { Trash, Check } from "@phosphor-icons/react"
@@ -13,11 +14,7 @@ interface IngredientCardProps {
 
 export function IngredientCard({ ingredient, onDelete, onComplete, onClick }: IngredientCardProps) {
   const x = useMotionValue(0)
-  const backgroundColor = useTransform(
-    x,
-    [-150, 0, 150],
-    ["rgb(239 68 68)", "rgb(255 255 255)", "rgb(34 197 94)"]
-  )
+  const actionOpacity = useTransform(x, [-120, -24, 0, 24, 120], [1, 0, 0, 0, 1])
 
   const expiryDate = new Date(ingredient.expiryDate)
   const daysUntilExpiry = differenceInDays(expiryDate, new Date())
@@ -58,7 +55,7 @@ export function IngredientCard({ ingredient, onDelete, onComplete, onClick }: In
 
   return (
     <div className="relative overflow-hidden rounded-lg">
-      <div className="absolute inset-0 flex items-center">
+      <motion.div className="absolute inset-0 flex items-center pointer-events-none" style={{ opacity: actionOpacity }}>
         <div className="w-1/2 h-full flex items-center justify-start pl-6 bg-success text-success-foreground">
           <Check size={24} weight="bold" />
           <span className="ml-2 font-semibold">사용 완료</span>
@@ -67,19 +64,19 @@ export function IngredientCard({ ingredient, onDelete, onComplete, onClick }: In
           <span className="mr-2 font-semibold">삭제</span>
           <Trash size={24} weight="bold" />
         </div>
-      </div>
+      </motion.div>
 
       <motion.div
         drag="x"
         dragConstraints={{ left: 0, right: 0 }}
         dragElastic={0.2}
         onDragEnd={handleDragEnd}
-        style={{ x, backgroundColor }}
+        style={{ x }}
         className="relative cursor-pointer"
       >
         <Card
           onClick={onClick}
-          className="p-4 bg-card hover:bg-accent/5 transition-colors"
+          className="p-4 bg-card hover:shadow-md transition-shadow"
         >
           <div className="flex items-center gap-3">
             <div className="text-3xl flex-shrink-0">
@@ -105,6 +102,18 @@ export function IngredientCard({ ingredient, onDelete, onComplete, onClick }: In
             </div>
 
             <div className="flex items-center gap-2 flex-shrink-0">
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onDelete()
+                }}
+                aria-label="재료 삭제"
+              >
+                <Trash size={16} className="text-muted-foreground" />
+              </Button>
               <div className={`w-3 h-3 rounded-full ${status.color}`} />
               {status.showLabel && (
                 <span className={`text-sm font-semibold ${
