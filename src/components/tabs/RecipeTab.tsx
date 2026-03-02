@@ -1,9 +1,40 @@
+import { useKV } from "@github/spark/hooks"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Funnel, Sparkle, Clock, Flame } from "@phosphor-icons/react"
+import { Sparkle } from "@phosphor-icons/react"
+import { RealtimeFilterBar } from "@/components/RealtimeFilterBar"
+import { FilterPromptDemo } from "@/components/FilterPromptDemo"
+import type { RealtimeFilters, FixedFilters, AllFilters } from "@/lib/filterTypes"
+
+const DEFAULT_REALTIME_FILTERS: RealtimeFilters = {
+  healthFilter: 'all',
+  cuisineType: 'all',
+  timeLimit: 0
+}
+
+const DEFAULT_FIXED_FILTERS: FixedFilters = {
+  allergies: [],
+  customAllergies: [],
+  dislikedIngredients: [],
+  dietTypes: []
+}
 
 export function RecipeTab() {
+  const [realtimeFilters, setRealtimeFilters] = useKV<RealtimeFilters>(
+    "user-realtime-filters",
+    DEFAULT_REALTIME_FILTERS
+  )
+
+  const [fixedFilters] = useKV<FixedFilters>(
+    "user-fixed-filters",
+    DEFAULT_FIXED_FILTERS
+  )
+
+  const allFilters: AllFilters = {
+    ...(fixedFilters || DEFAULT_FIXED_FILTERS),
+    ...(realtimeFilters || DEFAULT_REALTIME_FILTERS)
+  }
+
   return (
     <div className="pb-24 px-4 py-6">
       <div className="mb-6">
@@ -15,19 +46,13 @@ export function RecipeTab() {
 
       <div className="space-y-4">
         <Card className="p-4">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold">필터 설정</h3>
-            <Button size="sm" variant="outline" className="gap-2">
-              <Funnel size={16} />
-              조정
-            </Button>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Badge variant="secondary">전체 요리</Badge>
-            <Badge variant="secondary">30분 이하</Badge>
-            <Badge variant="secondary">칼로리 제한 없음</Badge>
-          </div>
+          <RealtimeFilterBar
+            filters={realtimeFilters || DEFAULT_REALTIME_FILTERS}
+            onFiltersChange={(newFilters) => setRealtimeFilters(newFilters)}
+          />
         </Card>
+
+        <FilterPromptDemo filters={allFilters} />
 
         <Button className="w-full h-14 gap-2 text-base">
           <Sparkle size={20} weight="fill" />
@@ -53,28 +78,6 @@ export function RecipeTab() {
             </div>
           </Card>
         </div>
-
-        <Card className="p-4 bg-accent/5 border-accent/20 hidden">
-          <div className="flex gap-4">
-            <div className="w-24 h-24 rounded-lg bg-secondary flex-shrink-0"></div>
-            <div className="flex-1">
-              <h3 className="font-semibold mb-1">김치볶음밥</h3>
-              <div className="flex gap-2 mb-2">
-                <Badge variant="outline" className="text-xs gap-1">
-                  <Clock size={12} />
-                  15분
-                </Badge>
-                <Badge variant="outline" className="text-xs gap-1">
-                  <Flame size={12} />
-                  450kcal
-                </Badge>
-              </div>
-              <p className="text-xs text-muted-foreground line-clamp-2">
-                간단하게 만들 수 있는 김치볶음밥 레시피
-              </p>
-            </div>
-          </div>
-        </Card>
       </div>
     </div>
   )
